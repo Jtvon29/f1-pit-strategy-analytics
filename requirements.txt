@@ -2,3 +2,4 @@ fastf1>=3.5
 pandas>=2.0
 pyarrow>=14.0
 databricks-sdk>=0.30
+jupyterlab>=4.0

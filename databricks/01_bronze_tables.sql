@@ -1,6 +1,6 @@
 -- Bronze layer: raw landed data as Delta tables in Unity Catalog.
 -- Run in the Databricks SQL editor after:
---   python ingestion/land_bronze.py --season <YYYY> --upload
+--   ingestion/land_bronze.ipynb with UPLOAD = True
 --
 -- COPY INTO is idempotent: files already loaded are skipped, so re-running
 -- after landing new rounds only appends the new files.
