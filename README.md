@@ -10,7 +10,7 @@ It is a re-platform of an earlier Microsoft Fabric build (kept in [`legacy/fabri
 
 ```mermaid
 flowchart LR
-    A[fastf1<br/>laps, results, schedule] --> C[ingestion/land_bronze.py]
+    A[fastf1<br/>laps, results, schedule] --> C[ingestion/land_bronze.ipynb]
     B[Jolpica API<br/>pit stops] --> C
     C -->|Parquet| D[(UC volume<br/>f1.bronze.landing)]
     D -->|COPY INTO| E[(f1.bronze<br/>raw Delta tables)]
@@ -21,7 +21,7 @@ flowchart LR
 
 | Layer | Contents | Built by |
 | --- | --- | --- |
-| Bronze | Source data as landed, plus `season`, `round`, `_source`, `_ingested_at` | `ingestion/land_bronze.py` + `databricks/01_bronze_tables.sql` |
+| Bronze | Source data as landed, plus `season`, `round`, `_source`, `_ingested_at` | `ingestion/land_bronze.ipynb` + `databricks/01_bronze_tables.sql` |
 | Silver | Typed, renamed, deduplicated staging models | dbt (Week 2) |
 | Gold | Facts and dimensions below | dbt (Week 2) |
 
@@ -147,8 +147,9 @@ pip install -r requirements.txt
 export DATABRICKS_HOST=https://<your-workspace>.cloud.databricks.com
 export DATABRICKS_TOKEN=<token>
 
-# 3. Land a season and upload it.
-python ingestion/land_bronze.py --season 2024 --upload
+# 3. Land a season and upload it: open the notebook, set SEASON, ROUNDS and
+#    UPLOAD = True in the parameters cell, then Run All.
+jupyter lab ingestion/land_bronze.ipynb
 
 # 4. Run the rest of databricks/01_bronze_tables.sql (COPY INTO + row counts).
 ```
@@ -156,7 +157,7 @@ python ingestion/land_bronze.py --season 2024 --upload
 ## Repository layout
 
 ```
-ingestion/        Python that lands raw data (bronze)
+ingestion/        Notebook that lands raw data (bronze)
 databricks/       SQL run in Databricks (catalog, volume, bronze tables)
 dbt/              dbt project: silver and gold models (Week 2)
 legacy/fabric/    Original Fabric Lakehouse + Power BI semantic model (v1)
