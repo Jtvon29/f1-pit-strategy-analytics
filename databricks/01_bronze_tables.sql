@@ -17,6 +17,9 @@ CREATE VOLUME IF NOT EXISTS f1.bronze.landing;
 -- Upload the files before running the rest of this script.
 
 CREATE TABLE IF NOT EXISTS f1.bronze.events;
+-- fastf1 parquet has timezone-naive timestamps (TIMESTAMP_NTZ); Delta needs
+-- this feature enabled before COPY INTO can evolve the empty table's schema.
+ALTER TABLE f1.bronze.events SET TBLPROPERTIES ('delta.feature.timestampNtz' = 'supported');
 COPY INTO f1.bronze.events
   FROM '/Volumes/f1/bronze/landing/events/'
   FILEFORMAT = PARQUET
@@ -24,6 +27,7 @@ COPY INTO f1.bronze.events
   COPY_OPTIONS ('mergeSchema' = 'true');
 
 CREATE TABLE IF NOT EXISTS f1.bronze.laps;
+ALTER TABLE f1.bronze.laps SET TBLPROPERTIES ('delta.feature.timestampNtz' = 'supported');
 COPY INTO f1.bronze.laps
   FROM '/Volumes/f1/bronze/landing/laps/'
   FILEFORMAT = PARQUET
@@ -31,6 +35,7 @@ COPY INTO f1.bronze.laps
   COPY_OPTIONS ('mergeSchema' = 'true');
 
 CREATE TABLE IF NOT EXISTS f1.bronze.results;
+ALTER TABLE f1.bronze.results SET TBLPROPERTIES ('delta.feature.timestampNtz' = 'supported');
 COPY INTO f1.bronze.results
   FROM '/Volumes/f1/bronze/landing/results/'
   FILEFORMAT = PARQUET
@@ -38,6 +43,7 @@ COPY INTO f1.bronze.results
   COPY_OPTIONS ('mergeSchema' = 'true');
 
 CREATE TABLE IF NOT EXISTS f1.bronze.pit_stops;
+ALTER TABLE f1.bronze.pit_stops SET TBLPROPERTIES ('delta.feature.timestampNtz' = 'supported');
 COPY INTO f1.bronze.pit_stops
   FROM '/Volumes/f1/bronze/landing/pit_stops/'
   FILEFORMAT = PARQUET
