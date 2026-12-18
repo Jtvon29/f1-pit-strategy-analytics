@@ -1,0 +1,10 @@
+version: 2
+sources:
+  - name: bronze
+    database: f1        # Unity Catalog catalog
+    schema: bronze
+    tables:
+      - name: events
+      - name: laps
+      - name: results
+      - name: pit_stops
