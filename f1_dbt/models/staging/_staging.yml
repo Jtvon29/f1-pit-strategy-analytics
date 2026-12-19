@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_results
+    columns:
+      - name: team_id
+        description: "Team identifier from the results feed."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
