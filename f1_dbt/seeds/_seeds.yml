@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: team_history
+    description: "Team name/constructor history per franchise. valid_to is exclusive; null means current."
+    config:
+      column_types:
+        team_id: string
+        constructor_id: string
+        team_name: string
+        valid_from: date
+        valid_to: date
+    columns:
+      - name: team_id
+        data_tests:
+          - not_null
+      - name: valid_from
+        data_tests:
+          - not_null

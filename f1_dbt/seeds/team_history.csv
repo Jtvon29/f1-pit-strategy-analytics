@@ -1,0 +1,18 @@
+team_id,constructor_id,team_name,valid_from,valid_to
+alpine,renault,Renault,2019-01-01,2021-01-01
+alpine,alpine,Alpine,2021-01-01,
+aston_martin,racing_point,Racing Point,2019-01-01,2021-01-01
+aston_martin,aston_martin,Aston Martin,2021-01-01,
+ferrari,ferrari,Ferrari,2019-01-01,
+haas,haas,Haas F1 Team,2019-01-01,
+mclaren,mclaren,McLaren,2019-01-01,
+mercedes,mercedes,Mercedes,2019-01-01,
+rb,toro_rosso,Toro Rosso,2019-01-01,2020-01-01
+rb,alphatauri,AlphaTauri,2020-01-01,2024-01-01
+rb,rb,RB,2024-01-01,2025-01-01
+rb,rb,Racing Bulls,2025-01-01,
+red_bull,red_bull,Red Bull Racing,2019-01-01,
+sauber,alfa,Alfa Romeo,2019-01-01,2024-01-01
+sauber,sauber,Kick Sauber,2024-01-01,2026-01-01
+sauber,audi,Audi,2026-01-01,
+williams,williams,Williams,2019-01-01,
