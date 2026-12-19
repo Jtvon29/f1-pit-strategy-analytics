@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: dim_race
+    description: "One row per race weekend. Grain is season + round."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - season
+              - round
+    columns:
+      - name: race_key
+        description: "Surrogate key generated from season and round."
+        data_tests:
+          - unique
+          - not_null
+      - name: season
+        description: "Championship season (year)."
+        data_tests:
+          - not_null
+      - name: round
+        description: "Round number within the season."
+        data_tests:
+          - not_null
+      - name: event_name
+        description: "Short event name, e.g. the Grand Prix name."
+        data_tests:
+          - not_null
+      - name: official_event_name
+        description: "Full official event name."
+      - name: event_format
+        description: "Weekend format (e.g. conventional or sprint)."
+      - name: country
+        description: "Country hosting the event."
+      - name: location
+        description: "City or locality of the circuit."
+      - name: event_date
+        description: "Date of the event."
+      - name: session1
+        description: "Name of the first session of the weekend."
+      - name: session5
+        description: "Name of the fifth session, normally the race."
+
+  - name: dim_team
+    description: "Type 2 team history. One row per team_id + valid_from, built from the team_history seed."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - team_id
+              - valid_from
+    columns:
+      - name: team_key
+        description: "Surrogate key generated from team_id and valid_from."
+        data_tests:
+          - unique
+          - not_null
+      - name: team_id
+        description: "Stable franchise identifier across renames."
+        data_tests:
+          - not_null
+      - name: constructor_id
+        description: "Constructor identifier used during this validity window."
+        data_tests:
+          - not_null
+      - name: team_name
+        description: "Team name used during this validity window."
+        data_tests:
+          - not_null
+      - name: valid_from
+        description: "First date (inclusive) this identity applies."
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: "End date (exclusive) of this identity; null if current."
+      - name: is_current
+        description: "True when valid_to is null."
+        data_tests:
+          - not_null
+
+  - name: dim_driver
+    description: "One row per driver. Attributes come from the driver's most recent appearance in results."
+    columns:
+      - name: driver_id
+        description: "Natural key for the driver."
+        data_tests:
+          - unique
+          - not_null
+      - name: abbreviation
+        description: "Three-letter driver code."
+        data_tests:
+          - not_null
+      - name: driver_number
+        description: "Car number as of the driver's latest appearance."
+      - name: full_name
+        description: "Driver's full name."
+        data_tests:
+          - not_null
+      - name: country_code
+        description: "Driver's country code."
+      - name: first_season
+        description: "First season the driver appears in results."
+        data_tests:
+          - not_null
+      - name: last_season
+        description: "Most recent season the driver appears in results."
+        data_tests:
+          - not_null
