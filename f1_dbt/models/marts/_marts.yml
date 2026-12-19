@@ -233,22 +233,3 @@ models:
         description: "Lap on which the stop occurred."
       - name: duration_ms
         description: "Pit stop duration in milliseconds."
-      - name: stint_before
-        description: "Stint number of the stint ended by this stop."
-      - name: compound_before
-        description: "Tyre compound on the lap of the stop (the set being removed)."
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET']
-      - name: tyre_life_before
-        description: "Age of the removed tyre set in laps."
-      - name: compound_after
-        description: "Tyre compound on the lap after the stop (the set fitted). Null if there is no following lap."
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET']
-      - name: fresh_tyre_after
-        description: "Whether the fitted set was new."
