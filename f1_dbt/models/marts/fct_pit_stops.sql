@@ -1,4 +1,5 @@
 -- Grain: one row per season + round + driver + stop number
+-- compound_after is null when there is no following lap (e.g. stop on the final lap or a retirement).
 
 with pit_stops as (
 
@@ -26,6 +27,21 @@ teams as (
 
 ),
 
+laps as (
+
+    select
+        season,
+        round,
+        driver_id,
+        lap_number,
+        stint,
+        compound,
+        tyre_life,
+        fresh_tyre
+    from {{ ref('fct_laps') }}
+
+),
+
 final as (
 
     select
@@ -38,7 +54,12 @@ final as (
         p.stop as stop_number,
         p.lap as lap_number,
         p.time as pit_time_of_day,
-        p.duration_ms
+        p.duration_ms,
+        lb.stint as stint_before,
+        lb.compound as compound_before,
+        lb.tyre_life as tyre_life_before,
+        la.compound as compound_after,
+        la.fresh_tyre as fresh_tyre_after
 
     from pit_stops as p
     inner join results as r
@@ -52,6 +73,17 @@ final as (
         on r.team_id = t.team_id
         and d.race_date >= t.valid_from
         and (t.valid_to is null or d.race_date < t.valid_to)
+    -- tyre state on the lap the stop happened (old set) and the next lap (new set)
+    left join laps as lb
+        on p.season = lb.season
+        and p.round = lb.round
+        and p.driver_id = lb.driver_id
+        and p.lap = lb.lap_number
+    left join laps as la
+        on p.season = la.season
+        and p.round = la.round
+        and p.driver_id = la.driver_id
+        and p.lap + 1 = la.lap_number
 
 )
 
