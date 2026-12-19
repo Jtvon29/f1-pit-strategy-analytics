@@ -107,3 +107,129 @@ models:
         description: "Most recent season the driver appears in results."
         data_tests:
           - not_null
+
+  - name: fct_results
+    description: "One row per driver per race result. Grain is season + round + driver."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - season
+              - round
+              - driver_id
+    columns:
+      - name: result_key
+        description: "Surrogate key for the fact grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: race_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_race')
+                field: race_key
+      - name: driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_id
+      - name: team_key
+        description: "Team identity valid on the race date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+
+  - name: fct_laps
+    description: "One row per driver per lap. Grain is season + round + driver + lap_number."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - season
+              - round
+              - driver_id
+              - lap_number
+    columns:
+      - name: lap_key
+        description: "Surrogate key for the fact grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: race_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_race')
+                field: race_key
+      - name: driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_id
+      - name: team_key
+        description: "Team identity valid on the race date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: lap_number
+        data_tests:
+          - not_null
+
+  - name: fct_pit_stops
+    description: "One row per pit stop. Grain is season + round + driver + stop_number."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - season
+              - round
+              - driver_id
+              - stop_number
+    columns:
+      - name: pit_stop_key
+        description: "Surrogate key for the fact grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: race_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_race')
+                field: race_key
+      - name: driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_id
+      - name: team_key
+        description: "Team identity valid on the race date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: stop_number
+        data_tests:
+          - not_null
+      - name: lap_number
+        description: "Lap on which the stop occurred."
+      - name: duration_ms
+        description: "Pit stop duration in milliseconds."
