@@ -14,121 +14,143 @@ flowchart LR
     B[Jolpica API<br/>pit stops] --> C
     C -->|Parquet| D[(UC volume<br/>f1.bronze.landing)]
     D -->|COPY INTO| E[(f1.bronze<br/>raw Delta tables)]
-    E -->|dbt| F[(f1.silver<br/>typed, cleaned)]
-    F -->|dbt| G[(f1.gold<br/>star schema)]
+    E -->|dbt| F[(staging<br/>stg_* views)]
+    F -->|dbt| G[(marts<br/>dim_* and fct_*)]
     G --> H[Dashboard]
 ```
 
 | Layer | Contents | Built by |
 | --- | --- | --- |
 | Bronze | Source data as landed, plus `season`, `round`, `_source`, `_ingested_at` | `ingestion/land_bronze.ipynb` + `databricks/01_bronze_tables.sql` |
-| Silver | Typed, renamed, deduplicated staging models | dbt (Week 2) |
-| Gold | Facts and dimensions below | dbt (Week 2) |
+| Staging | One model per bronze table, columns renamed to snake_case | dbt, `models/staging` |
+| Marts | Facts and dimensions below | dbt, `models/marts` |
 
-## Gold layer star schema
+Models are built as views in the target schema of the dbt profile (`f1.dev_jt` for the dev target).
+
+## Marts star schema
 
 ```mermaid
 ---
-title: F1 Race Analytics, Gold Layer Star Schema
+title: F1 Race Analytics, Marts Star Schema
 ---
 erDiagram
-    DIM_RACE   ||--o{ FCT_LAP         : "race of"
-    DIM_DRIVER ||--o{ FCT_LAP         : "driven by"
-    DIM_TEAM   ||--o{ FCT_LAP         : "raced for"
+    DIM_RACE   ||--o{ FCT_LAPS       : "race of"
+    DIM_DRIVER ||--o{ FCT_LAPS       : "driven by"
+    DIM_TEAM   ||--o{ FCT_LAPS       : "raced for"
 
-    DIM_RACE   ||--o{ FCT_PIT_STOP    : "race of"
-    DIM_DRIVER ||--o{ FCT_PIT_STOP    : "made by"
-    DIM_TEAM   ||--o{ FCT_PIT_STOP    : "serviced by"
+    DIM_RACE   ||--o{ FCT_PIT_STOPS  : "race of"
+    DIM_DRIVER ||--o{ FCT_PIT_STOPS  : "made by"
+    DIM_TEAM   ||--o{ FCT_PIT_STOPS  : "serviced by"
 
-    DIM_RACE   ||--o{ FCT_RACE_RESULT : "race of"
-    DIM_DRIVER ||--o{ FCT_RACE_RESULT : "achieved by"
-    DIM_TEAM   ||--o{ FCT_RACE_RESULT : "scored for"
+    DIM_RACE   ||--o{ FCT_RESULTS    : "race of"
+    DIM_DRIVER ||--o{ FCT_RESULTS    : "achieved by"
+    DIM_TEAM   ||--o{ FCT_RESULTS    : "scored for"
 
-    FCT_LAP {
-        string  lap_key         PK "driver x lap x race"
+    FCT_LAPS {
+        string  lap_key         PK "season x round x driver x lap"
         string  race_key        FK
-        string  driver_key      FK
-        string  team_key        FK "team version valid on race_date"
+        string  driver_id       FK
+        string  team_key        FK "team version valid on race date"
+        int     season
+        int     round
         int     lap_number
         int     lap_time_ms
         int     position        "position at end of lap"
         int     stint
-        string  tyre_compound
-        boolean is_pit_in_lap
-        boolean is_pit_out_lap
+        string  compound
+        int     tyre_life
+        boolean fresh_tyre
+        string  track_status
+        boolean is_accurate
+        boolean deleted
     }
 
-    FCT_PIT_STOP {
-        string  pit_stop_key    PK "pit stop x driver x race"
+    FCT_PIT_STOPS {
+        string  pit_stop_key    PK "season x round x driver x stop"
         string  race_key        FK
-        string  driver_key      FK
+        string  driver_id       FK
         string  team_key        FK
+        int     season
+        int     round
         int     stop_number
         int     lap_number
-        int     pit_duration_ms
-        int     position_before "position on lap before stop"
-        int     position_after  "position on lap after stop"
+        string  pit_time_of_day
+        int     duration_ms     "pit-lane time"
     }
 
-    FCT_RACE_RESULT {
-        string  race_result_key PK "driver x race"
+    FCT_RESULTS {
+        string  result_key      PK "season x round x driver"
         string  race_key        FK
-        string  driver_key      FK
+        string  driver_id       FK
         string  team_key        FK
+        int     season
+        int     round
         int     grid_position
-        int     finish_position
-        int     positions_gained "grid_position - finish_position"
+        int     position
+        string  classified_position
+        string  status          "Finished, Lapped, Retired, Disqualified, Did not start"
         float   points
-        string  status          "Finished, +1 Lap, DNF reason"
-        int     total_pit_stops
+        int     laps_completed
+        int     q1_ms
+        int     q2_ms
+        int     q3_ms
+        int     time_ms
     }
 
     DIM_DRIVER {
-        string  driver_key       PK
-        string  driver_code      "e.g. VER"
+        string  driver_id        PK "one row per driver"
+        string  abbreviation     "e.g. VER"
+        int     driver_number    "latest"
         string  full_name
-        string  nationality
-        int     permanent_number
+        string  country_code
+        int     first_season
+        int     last_season
     }
 
     DIM_TEAM {
         string  team_key         PK "one row per team version (SCD2)"
         string  team_id          "durable ID across rebrands"
+        string  constructor_id
         string  team_name
-        string  engine_supplier
         date    valid_from
-        date    valid_to         "null or 9999-12-31 when current"
+        date    valid_to         "exclusive, null when current"
         boolean is_current
     }
 
     DIM_RACE {
-        string  race_key         PK
+        string  race_key         PK "one row per season x round"
         int     season
         int     round
-        string  race_name
-        date    race_date
-        string  circuit_name
+        string  event_name
+        string  official_event_name
+        string  event_format
         string  country
-        int     total_laps
+        string  location
+        date    event_date
     }
 ```
 
+Only the main columns are shown. `dim_race` also carries the five session names with their local and UTC dates, `dim_driver` carries name and headshot fields, and `fct_laps` carries sector times and speed traps.
+
 **Design decisions**
-- **Grain is stated on every fact** (see the PK comments). `fct_race_result` holds the headline metric, `positions_gained`, where positive means the driver gained places.
-- **`team_key` lives on the facts, not on `dim_driver`.** Drivers change teams, so each fact row records the team the driver raced for at that event.
-- **`dim_team` is SCD Type 2 with a durable `team_id`.** Rebrands (for example AlphaTauri → RB) change the source team name. A hand-maintained mapping decides which names are the same team, and facts join to the version valid on `race_date`.
+- **Grain is stated on every fact** (see the PK comments) and enforced by a dbt test.
+- **`team_key` lives on the facts, not on `dim_driver`.** Drivers change teams, so each fact row records the team the driver raced for at that event. The facts join `dim_team` on the race date falling within `valid_from` and `valid_to` (exclusive).
+- **`dim_team` is SCD Type 2 with a durable `team_id`.** Rebrands (for example AlphaTauri → RB) change the source team name. The hand-maintained seed [`seeds/team_history.csv`](f1_dbt/seeds/team_history.csv) decides which names are the same team.
+- **`driver_id` is the driver key.** It is stable across seasons, so `dim_driver` has no surrogate key. `dim_driver` has one row per driver, with attributes from their most recent appearance. Team attributes are kept off it.
+- **`stg_laps` has no driver id**, only the three-letter abbreviation. `fct_laps` resolves `driver_id` and team through `stg_results` on season, round and abbreviation.
 - **No `dim_date`.** Races are the only events, and `dim_race` already carries season, round and date.
-- **Conformed dimensions.** All three facts share the same dimensions. Facts are never joined to each other directly.
-- **`pit_duration_ms` is pit-lane time** from Jolpica (entry to exit), not stationary time.
+- **Conformed dimensions.** All three facts share the same dimensions. Facts are never joined to each other directly, which is why `fct_pit_stops` carries no tyre data from `fct_laps`.
+- **`duration_ms` is pit-lane time** from Jolpica (entry to exit), not stationary time.
+- **Not built yet:** the headline metric, positions gained or lost by pit strategy, is still to be derived.
 
 ## Bronze tables
 
 | Table | Source | Grain | Feeds |
 | --- | --- | --- | --- |
 | `f1.bronze.events` | fastf1 event schedule | event | `dim_race` |
-| `f1.bronze.laps` | fastf1 race session laps | driver × lap × race | `fct_lap`, pit in/out laps |
-| `f1.bronze.results` | fastf1 race session results | driver × race | `fct_race_result`, `dim_driver`, `dim_team` |
-| `f1.bronze.pit_stops` | Jolpica (Ergast successor) | stop × driver × race | `fct_pit_stop` |
+| `f1.bronze.laps` | fastf1 race session laps | driver × lap × race | `fct_laps` |
+| `f1.bronze.results` | fastf1 race session results | driver × race | `fct_results`, `dim_driver`, team ids for every fact |
+| `f1.bronze.pit_stops` | Jolpica (Ergast successor) | stop × driver × race | `fct_pit_stops` |
 
 Timedelta columns are stored as integer milliseconds with an `_ms` suffix, because Spark can't read Arrow duration types from Parquet. Apart from that, bronze is untransformed.
 
@@ -152,14 +174,37 @@ export DATABRICKS_TOKEN=<token>
 jupyter lab ingestion/land_bronze.ipynb
 
 # 4. Run the rest of databricks/01_bronze_tables.sql (COPY INTO + row counts).
+
+# 5. Build the dbt project. It needs the dbt-databricks adapter and a profile
+#    named f1_dbt in ~/.dbt/profiles.yml that points at the workspace.
+pip install dbt-databricks
+cd f1_dbt
+dbt deps     # installs dbt_utils
+dbt seed     # loads team_history
+dbt build    # runs models and tests
 ```
+
+## Tests
+
+`dbt build` runs every test below.
+
+- **Generic tests** in `models/**/_*.yml`: `unique` and `not_null` on keys, `relationships` from each fact to the dimensions, and `dbt_utils.unique_combination_of_columns` to enforce each grain.
+- **Singular tests** in `f1_dbt/tests/`:
+  - `assert_one_current_version_per_team`: each `team_id` has at most one current row in `dim_team`.
+  - `assert_laps_not_more_than_result`: a driver's lap rows must not exceed the result's `laps_completed`. Drivers who did not finish get one extra lap, because the lap they stopped on is recorded but not counted as completed. Disqualified drivers are excluded: Hulkenberg was disqualified after the 2024 round 21 race, so he has 30 lap rows but 0 laps in the result.
+- **Analyses** in `f1_dbt/analyses/`: `laps_vs_result_diagnostic.sql` lists the drivers who exceed the lap tolerance. It is not a test. Run it with `dbt show --select laps_vs_result_diagnostic` when the test above fails.
 
 ## Repository layout
 
 ```
 ingestion/        Notebook that lands raw data (bronze)
 databricks/       SQL run in Databricks (catalog, volume, bronze tables)
-dbt/              dbt project: silver and gold models (Week 2)
+f1_dbt/           dbt project
+  models/staging  stg_* models, one per bronze table
+  models/marts    dim_* and fct_* models plus tests
+  seeds/          team_history.csv (team rebrand history)
+  tests/          singular tests
+  analyses/       diagnostic queries, not built by dbt
 legacy/fabric/    Original Fabric Lakehouse + Power BI semantic model (v1)
 ```
 
@@ -172,7 +217,7 @@ v1 was a Fabric Lakehouse with a Direct Lake Power BI semantic model (`legacy/fa
 | Facts join `dim_races` on `Round` only | Round 1 of every season collides, so multi-season analysis breaks | `race_key` built from season + round |
 | `dim_teams` keyed on team name text | A rebrand splits one team's history into two teams | SCD2 `dim_team` with a durable `team_id` |
 | `dim_drivers` carries `Team` | Mid-career team changes overwrite history | `team_key` on each fact row |
-| Race and qualifying results join on text `Abbreviation` / `TeamName` | Text joins break silently on spelling changes | Surrogate keys plus dbt relationship tests |
+| Race and qualifying results join on text `Abbreviation` / `TeamName` | Text joins break silently on spelling changes | `race_key` and `team_key` surrogate keys, a stable `driver_id`, and dbt relationship tests |
 | Transformations in notebooks, no tests | No guarantee keys are unique or joins are complete | dbt models with tests on keys, relationships and accepted values |
 
 v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to the pit-strategy question first. Those tables can come back as graceful extensions.
@@ -180,6 +225,12 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 ## Status
 
 - [x] Week 1: repo restructured, star schema designed
-- [ ] Week 1: bronze tables in Unity Catalog
-- [ ] Week 2: dbt silver and gold models, 20+ tests, dbt docs
+- [x] Week 1: bronze tables in Unity Catalog (2024 season loaded)
+- [x] Week 2: dbt staging models, three dimensions and three facts, 50+ tests
+- [ ] Week 2: dbt docs
 - [ ] Week 3: Airflow DAG and GitHub Actions CI
+
+**Known limitations**
+- Only the 2024 season is loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
+- `team_history.csv` starts at 2019-01-01, so earlier races would have no team.
+- Marts are views. Switch them to tables when more seasons are loaded.
