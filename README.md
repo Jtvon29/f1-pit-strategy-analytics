@@ -227,7 +227,7 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 - [x] Week 1: repo restructured, star schema designed
 - [x] Week 1: bronze tables in Unity Catalog (2024 season loaded)
 - [x] Week 2: dbt staging models, three dimensions and three facts, 50+ tests
-- [ ] Week 2: dbt docs
+- [x] Week 2: dbt docs
 - [ ] Week 3: Airflow DAG and GitHub Actions CI
 
 **Known limitations**
