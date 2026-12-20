@@ -8,5 +8,5 @@ models:
         data_tests:
           - relationships:
               arguments:
-                to: ref('dim_team')
+                to: ref('team_history')
                 field: team_id

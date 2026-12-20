@@ -12,8 +12,8 @@ venv/
 .env
 .databrickscfg
 
-# dbt (Week 2)
-dbt/target/
-dbt/dbt_packages/
-dbt/logs/
+# Logs
 logs/
+
+# Editor settings
+.vscode/
