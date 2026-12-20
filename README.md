@@ -25,7 +25,7 @@ flowchart LR
 | Staging | One model per bronze table, columns renamed to snake_case | dbt, `models/staging` |
 | Marts | Facts and dimensions below | dbt, `models/marts` |
 
-Models are built as views in the target schema of the dbt profile (`f1.dev_jt` for the dev target).
+Staging models are built as views and marts as tables, in the target schema of the dbt profile (`f1.dev_jt` for the dev target).
 
 ## Marts star schema
 
@@ -233,4 +233,3 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 **Known limitations**
 - Only the 2024 season is loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
 - `team_history.csv` starts at 2019-01-01, so earlier races would have no team.
-- Marts are views. Switch them to tables when more seasons are loaded.
