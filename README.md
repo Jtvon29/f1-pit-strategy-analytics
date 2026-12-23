@@ -25,7 +25,14 @@ flowchart LR
 | Staging | One model per bronze table, columns renamed to snake_case | dbt, `models/staging` |
 | Marts | Facts and dimensions below | dbt, `models/marts` |
 
-Staging models are built as views in `f1.silver` and marts as tables in `f1.gold`. The `team_history` seed also loads into `f1.silver`. The schemas are set in `f1_dbt/dbt_project.yml`, and the `generate_schema_name` macro uses those names as is, without the profile schema as a prefix. The catalog comes from the dbt profile.
+Staging models are built as views and marts as tables. The dbt target decides where they go:
+
+| Target | Staging and `team_history` seed | Marts |
+| --- | --- | --- |
+| `prod` | `f1.silver` | `f1.gold` |
+| `dev` (default) | the profile's schema, e.g. `f1.dev_jt` | same schema as staging |
+
+The layer schemas are set in `f1_dbt/dbt_project.yml`, and the `generate_schema_name` macro applies them only when the target is named `prod`. The catalog comes from the dbt profile.
 
 ## Marts star schema
 
@@ -176,12 +183,14 @@ jupyter lab ingestion/land_bronze.ipynb
 # 4. Run the rest of databricks/01_bronze_tables.sql (COPY INTO + row counts).
 
 # 5. Build the dbt project. It needs the dbt-databricks adapter and a profile
-#    named f1_dbt in ~/.dbt/profiles.yml that points at the workspace.
+#    named f1_dbt in ~/.dbt/profiles.yml that points at the workspace, with
+#    a dev target (default, schema dev_<initials>) and a prod target.
 pip install dbt-databricks
 cd f1_dbt
 dbt deps     # installs dbt_utils
 dbt seed     # loads team_history
-dbt build    # runs models and tests
+dbt build    # runs models and tests in your dev schema
+dbt build --target prod    # builds silver and gold
 ```
 
 ## Tests
