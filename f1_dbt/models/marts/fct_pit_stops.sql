@@ -9,7 +9,7 @@ with pit_stops as (
 results as (
 
     select season, round, driver_id, team_id
-    from {{ ref('stg_results') }}
+    from {{ ref('stg_resultz') }}
 
 ),
 
