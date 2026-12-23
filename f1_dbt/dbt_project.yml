@@ -33,5 +33,11 @@ models:
   f1_dbt:
     staging:
       +materialized: view
+      +schema: silver
     marts:
       +materialized: table
+      +schema: gold
+
+seeds:
+  f1_dbt:
+    +schema: silver
