@@ -25,7 +25,7 @@ flowchart LR
 | Staging | One model per bronze table, columns renamed to snake_case | dbt, `models/staging` |
 | Marts | Facts and dimensions below | dbt, `models/marts` |
 
-Staging models are built as views and marts as tables, in the target schema of the dbt profile (`f1.dev_jt` for the dev target).
+Staging models are built as views in `f1.silver` and marts as tables in `f1.gold`. The `team_history` seed also loads into `f1.silver`. The schemas are set in `f1_dbt/dbt_project.yml`, and the `generate_schema_name` macro uses those names as is, without the profile schema as a prefix. The catalog comes from the dbt profile.
 
 ## Marts star schema
 
