@@ -1,0 +1,23 @@
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: f1_dbt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install dbt-core==1.12.7 dbt-databricks==1.13.1
+      - run: dbt deps
+      - run: dbt parse --profiles-dir ci

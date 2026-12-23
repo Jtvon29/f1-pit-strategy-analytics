@@ -1,0 +1,11 @@
+f1_dbt:
+  target: ci
+  outputs:
+    ci:
+      type: databricks
+      catalog: f1
+      schema: ci
+      host: placeholder
+      http_path: placeholder
+      token: placeholder
+      threads: 4
