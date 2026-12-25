@@ -2,7 +2,7 @@
 
 **Business question:** How many positions do pit-stop strategy and timing gain or lose, by team and season?
 
-This is an analytics engineering project. Raw F1 timing data lands in Databricks as bronze Delta tables, dbt models it into a Kimball star schema, and Airflow orchestrates the pipeline. Every change is merged by pull request.
+This is an analytics engineering project. Raw F1 timing data lands in Databricks as bronze Delta tables, and dbt models it into a Kimball star schema. Airflow orchestration is planned but not built yet. Every change is merged by pull request.
 
 It is a re-platform of an earlier Microsoft Fabric build (kept in [`legacy/fabric/`](legacy/fabric/)). The [migration notes](#migration-from-fabric) below explain what changed and why.
 
