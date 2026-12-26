@@ -2,7 +2,7 @@
 
 **Business question:** How many positions do pit-stop strategy and timing gain or lose, by team and season?
 
-This is an analytics engineering project. Raw F1 timing data lands in Databricks as bronze Delta tables, dbt models it into a Kimball star schema, and Airflow orchestrates the pipeline. Every change is merged by pull request.
+This is an analytics engineering project. Raw F1 timing data lands in Databricks as bronze Delta tables, and dbt models it into a Kimball star schema. Airflow orchestration is planned but not built yet. Every change is merged by pull request.
 
 It is a re-platform of an earlier Microsoft Fabric build (kept in [`legacy/fabric/`](legacy/fabric/)). The [migration notes](#migration-from-fabric) below explain what changed and why.
 
@@ -163,28 +163,23 @@ Timedelta columns are stored as integer milliseconds with an `_ms` suffix, becau
 
 ## Run it
 
-Databricks Free Edition limits outbound internet, so data is pulled on a local machine and uploaded to a Unity Catalog volume.
+Ingestion runs in Databricks, because the notebook reads its parameters from widgets and its credentials from Databricks secrets. dbt runs on your machine and connects to the workspace.
+
+**Load bronze (in Databricks)**
+
+1. Clone this repo into the workspace as a Git folder.
+2. In the SQL editor, run the `CREATE CATALOG` / `SCHEMA` / `VOLUME` statements at the top of `databricks/01_bronze_tables.sql`.
+3. Create a secret scope named `my-scope` with the keys `F1_USERNAME` and `F1_PASSWORD` (your F1 account, used by fastf1).
+4. Open `ingestion/land_bronze.ipynb`, set the `seasons` and `rounds` widgets, leave `upload` on `true`, and run all cells. To test, start with one round. In a Databricks job, pass the same names as task parameters.
+5. Run the rest of `databricks/01_bronze_tables.sql` (`COPY INTO` and row counts).
+
+**Build the dbt project (on your machine)**
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
 
-# 1. In the Databricks SQL editor, run the CREATE CATALOG / SCHEMA / VOLUME
-#    statements at the top of databricks/01_bronze_tables.sql.
-
-# 2. Authenticate the Databricks SDK (personal access token).
-export DATABRICKS_HOST=https://<your-workspace>.cloud.databricks.com
-export DATABRICKS_TOKEN=<token>
-
-# 3. Land a season and upload it: open the notebook, set SEASON, ROUNDS and
-#    UPLOAD = True in the parameters cell, then Run All.
-jupyter lab ingestion/land_bronze.ipynb
-
-# 4. Run the rest of databricks/01_bronze_tables.sql (COPY INTO + row counts).
-
-# 5. Build the dbt project. It needs the dbt-databricks adapter and a profile
-#    named f1_dbt in ~/.dbt/profiles.yml that points at the workspace, with
-#    a dev target (default, schema dev_<initials>) and a prod target.
+# Needs a profile named f1_dbt in ~/.dbt/profiles.yml that points at the
+# workspace, with a dev target (default, schema dev_<initials>) and a prod target.
 pip install dbt-databricks
 cd f1_dbt
 dbt deps     # installs dbt_utils
@@ -227,7 +222,7 @@ v1 was a Fabric Lakehouse with a Direct Lake Power BI semantic model (`legacy/fa
 | `dim_teams` keyed on team name text | A rebrand splits one team's history into two teams | SCD2 `dim_team` with a durable `team_id` |
 | `dim_drivers` carries `Team` | Mid-career team changes overwrite history | `team_key` on each fact row |
 | Race and qualifying results join on text `Abbreviation` / `TeamName` | Text joins break silently on spelling changes | `race_key` and `team_key` surrogate keys, a stable `driver_id`, and dbt relationship tests |
-| Transformations in notebooks, no tests | No guarantee keys are unique or joins are complete | dbt models with tests on keys, relationships and accepted values |
+| Transformations in notebooks, no tests | No guarantee keys are unique or joins are complete | dbt models with tests on keys, relationships and grain |
 
 v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to the pit-strategy question first. Those tables can come back as graceful extensions.
 
@@ -237,7 +232,9 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 - [x] Week 1: bronze tables in Unity Catalog (2024 season loaded)
 - [x] Week 2: dbt staging models, three dimensions and three facts, 50+ tests
 - [x] Week 2: dbt docs
-- [ ] Week 3: Airflow DAG and GitHub Actions CI
+- [x] Week 3: GitHub Actions runs `dbt parse` on every pull request to `main`
+- [ ] Week 3: `dbt build` in CI
+- [ ] Week 4: Airflow DAG
 
 **Known limitations**
 - Only the 2024 season is loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
