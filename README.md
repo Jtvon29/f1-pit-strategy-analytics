@@ -31,6 +31,7 @@ Staging models are built as views and marts as tables. The dbt target decides wh
 | --- | --- | --- |
 | `prod` | `f1.silver` | `f1.gold` |
 | `dev` (default) | the profile's schema, e.g. `f1.dev_jt` | same schema as staging |
+| `ci` (GitHub Actions) | `f1.ci` | `f1.ci` |
 
 The layer schemas are set in `f1_dbt/dbt_project.yml`, and the `generate_schema_name` macro applies them only when the target is named `prod`. The catalog comes from the dbt profile.
 
@@ -233,7 +234,7 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 - [x] Week 2: dbt staging models, three dimensions and three facts, 50+ tests
 - [x] Week 2: dbt docs
 - [x] Week 3: GitHub Actions runs `dbt parse` on every pull request to `main`
-- [ ] Week 3: `dbt build` in CI
+- [x] Week 3: `dbt build` in CI, into a separate `f1.ci` schema
 - [ ] Week 4: Airflow DAG
 
 **Known limitations**

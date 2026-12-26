@@ -8,6 +8,7 @@ permissions:
   contents: read
 
 jobs:
+  # Checks the project is valid. Needs no credentials.
   parse:
     runs-on: ubuntu-latest
     defaults:
@@ -21,3 +22,30 @@ jobs:
       - run: pip install dbt-core==1.12.7 dbt-databricks==1.13.1
       - run: dbt deps
       - run: dbt parse --profiles-dir ci
+
+  # Builds and tests everything in f1.ci. Never touches silver or gold.
+  build:
+    needs: parse
+    # Pull requests from forks don't get secrets, so skip them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # All pull requests share f1.ci, so run one build at a time.
+    concurrency:
+      group: dbt-ci-build
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: f1_dbt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install dbt-core==1.12.7 dbt-databricks==1.13.1
+      - run: dbt deps
+      - run: dbt build --profiles-dir ci
+        env:
+          DBT_DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DBT_DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+          DBT_DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}

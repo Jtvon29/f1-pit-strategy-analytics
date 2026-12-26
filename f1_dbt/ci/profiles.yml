@@ -1,3 +1,5 @@
+# Used by .github/workflows/dbt_ci.yml. The build job sets the variables from
+# GitHub secrets. dbt parse never connects, so it uses the placeholders.
 f1_dbt:
   target: ci
   outputs:
@@ -5,7 +7,7 @@ f1_dbt:
       type: databricks
       catalog: f1
       schema: ci
-      host: placeholder
-      http_path: placeholder
-      token: placeholder
+      host: "{{ env_var('DBT_DATABRICKS_HOST', 'placeholder') }}"
+      http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH', 'placeholder') }}"
+      token: "{{ env_var('DBT_DATABRICKS_TOKEN', 'placeholder') }}"
       threads: 4
