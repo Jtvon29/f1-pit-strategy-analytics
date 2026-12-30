@@ -9,4 +9,4 @@ models:
           - relationships:
               arguments:
                 to: ref('team_history')
-                field: team_id
+                field: constructor_id

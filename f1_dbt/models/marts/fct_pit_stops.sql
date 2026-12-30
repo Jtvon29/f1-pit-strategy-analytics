@@ -49,7 +49,7 @@ final as (
         on p.season = d.season
         and p.round = d.round
     left join teams as t
-        on r.team_id = t.team_id
+        on r.team_id = t.constructor_id
         and d.race_date >= t.valid_from
         and (t.valid_to is null or d.race_date < t.valid_to)
 

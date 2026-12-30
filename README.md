@@ -196,7 +196,7 @@ dbt build --target prod    # builds silver and gold
 - **Generic tests** in `models/**/_*.yml`: `unique` and `not_null` on keys, `relationships` from each fact to the dimensions, and `dbt_utils.unique_combination_of_columns` to enforce each grain.
 - **Singular tests** in `f1_dbt/tests/`:
   - `assert_one_current_version_per_team`: each `team_id` has at most one current row in `dim_team`.
-  - `assert_laps_not_more_than_result`: a driver's lap rows must not exceed the result's `laps_completed`. Drivers who did not finish get one extra lap, because the lap they stopped on is recorded but not counted as completed. Disqualified drivers are excluded: Hulkenberg was disqualified after the 2024 round 21 race, so he has 30 lap rows but 0 laps in the result.
+  - `assert_laps_not_more_than_result`: a driver's lap rows must not exceed the result's `laps_completed`. A driver gets one extra lap when their last lap has no lap time, because it was started but never completed. Disqualified drivers are excluded: Hulkenberg was disqualified after the 2024 round 21 race, so he has 30 lap rows but 0 laps in the result.
 - **Analyses** in `f1_dbt/analyses/`: `laps_vs_result_diagnostic.sql` lists the drivers who exceed the lap tolerance. It is not a test. Run it with `dbt show --select laps_vs_result_diagnostic` when the test above fails.
 
 ## Repository layout
@@ -230,7 +230,7 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 ## Status
 
 - [x] Week 1: repo restructured, star schema designed
-- [x] Week 1: bronze tables in Unity Catalog (2024 season loaded)
+- [x] Week 1: bronze tables in Unity Catalog (2023-2025 season loaded)
 - [x] Week 2: dbt staging models, three dimensions and three facts, 50+ tests
 - [x] Week 2: dbt docs
 - [x] Week 3: GitHub Actions runs `dbt parse` on every pull request to `main`
@@ -238,5 +238,5 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 - [ ] Week 4: Airflow DAG
 
 **Known limitations**
-- Only the 2024 season is loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
+- Only the 2023–2025 seasons are loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
 - `team_history.csv` starts at 2019-01-01, so earlier races would have no team.
