@@ -1,7 +1,8 @@
 from airflow.sdk import dag
 from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
-from pendulum import datetime, duration
 from airflow.providers.standard.operators.bash import BashOperator
+from pendulum import datetime, duration
+from cosmos import DbtTaskGroup, ProjectConfig, ProfileConfig, ExecutionConfig, RenderConfig
 
 @dag(
     start_date=datetime(2026, 12, 1, tz="America/New_York"),
@@ -29,6 +30,24 @@ def f1_pipeline():
         retries= 1
     )
 
-    ingest >> load >> freshness
+    dbt = DbtTaskGroup(
+        group_id="dbt",
+        project_config=ProjectConfig(
+            "/usr/local/airflow/f1_dbt",  # your dbt project folder
+            install_dbt_deps=False,  # dbt_packages is already there
+        ),
+        profile_config=ProfileConfig(
+            profile_name="f1_dbt",  # first line of profiles.yml
+            target_name="dev",
+            profiles_yml_filepath="/usr/local/airflow/include/dbt/profiles.yml",
+        ),
+        execution_config=ExecutionConfig(
+            dbt_executable_path="/usr/local/airflow/dbt_venv/bin/dbt",  # the program you found with ls
+        ),
+        render_config=RenderConfig(should_detach_multiple_parents_tests=True),
+        default_args={"retries": 1},
+    )
+
+    ingest >> load >> freshness >> dbt
 
 f1_pipeline()
