@@ -1,6 +1,7 @@
 from airflow.sdk import dag
 from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
 from pendulum import datetime, duration
+from airflow.providers.standard.operators.bash import BashOperator
 
 @dag(
     start_date=datetime(2026, 12, 1, tz="America/New_York"),
@@ -21,6 +22,13 @@ def f1_pipeline():
         job_id= 568513213807902
     )
 
-    ingest >> load
+    freshness = BashOperator(
+        task_id= "f1_freshness_check",
+        cwd= "/usr/local/airflow/f1_dbt",
+        bash_command= "../dbt_venv/bin/dbt source freshness --profiles-dir ../include/dbt",
+        retries= 1
+    )
+
+    ingest >> load >> freshness
 
 f1_pipeline()
