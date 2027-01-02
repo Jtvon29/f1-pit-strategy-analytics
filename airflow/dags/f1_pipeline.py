@@ -1,6 +1,7 @@
 from airflow.sdk import dag
 from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
 from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.slack.notifications.slack_webhook import SlackWebhookNotifier
 from pendulum import datetime, duration
 from cosmos import DbtTaskGroup, ProjectConfig, ProfileConfig, ExecutionConfig, RenderConfig
 
@@ -9,6 +10,7 @@ from cosmos import DbtTaskGroup, ProjectConfig, ProfileConfig, ExecutionConfig, 
     schedule=None,  # manual runs only for now
     default_args={"retries": 3, "retry_delay": duration(minutes= 5)},
     tags=["f1"],
+    on_failure_callback= SlackWebhookNotifier(text="Alert: {{ dag.dag_id }} failed on the following run {{ run_id }} ")
 )
 def f1_pipeline():
     ingest = DatabricksRunNowOperator(
