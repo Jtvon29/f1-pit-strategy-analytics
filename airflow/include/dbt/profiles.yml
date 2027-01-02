@@ -1,5 +1,5 @@
-# Used by .github/workflows/dbt_ci.yml. The build job sets the variables from
-# GitHub secrets. dbt parse never connects, so it uses the placeholders.
+# Used by the f1_pipeline Airflow DAG (freshness check and Cosmos).
+# The variables are set in airflow/.env, which Git ignores.
 f1_dbt:
   target: dev
   outputs:
