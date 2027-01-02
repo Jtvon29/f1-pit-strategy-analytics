@@ -38,7 +38,7 @@ def f1_pipeline():
         ),
         profile_config=ProfileConfig(
             profile_name="f1_dbt",  # first line of profiles.yml
-            target_name="dev",
+            target_name="prod",
             profiles_yml_filepath="/usr/local/airflow/include/dbt/profiles.yml",
         ),
         execution_config=ExecutionConfig(
