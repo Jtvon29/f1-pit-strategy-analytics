@@ -57,4 +57,4 @@ Corrected the spelling, then cleared `stg_results_run` and its downstream tasks 
 
 **Follow-up**
 
-- [ ] Add a failure alert to the DAG
+- [x] Add a failure alert to the DAG

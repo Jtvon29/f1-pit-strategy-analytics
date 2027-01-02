@@ -191,11 +191,11 @@ dbt build --target prod    # builds silver and gold
 
 **Run the whole pipeline in Airflow (on your machine)**
 
-The `f1_pipeline` DAG runs `ingest >> load >> freshness >> dbt`. Cosmos turns each dbt model into its own task, so a failed model only stops the models that depend on it. For now, runs are started by hand and build into the `dev` target.
+The `f1_pipeline` DAG runs `ingest >> load >> freshness >> dbt`. Cosmos turns each dbt model into its own task, so a failed model only stops the models that depend on it. It builds the `prod` target and sends a Slack message if a run fails. For now, runs are started by hand.
 
 1. Install Docker and the [Astro CLI](https://www.astronomer.io/docs/astro/cli/install-cli).
 2. Create two Databricks jobs: one that runs `ingestion/land_bronze.ipynb` (job parameters `seasons`, `rounds` and `upload`), and one that runs `databricks/01_bronze_tables.sql`. Put their job IDs in `airflow/dags/f1_pipeline.py`.
-3. Create `airflow/.env` with `AIRFLOW_CONN_DATABRICKS_DEFAULT`, `DBT_DATABRICKS_HOST`, `DBT_DATABRICKS_HTTP_PATH` and `DBT_DATABRICKS_TOKEN`. Git ignores this file.
+3. Create `airflow/.env` with `AIRFLOW_CONN_DATABRICKS_DEFAULT`, `AIRFLOW_CONN_SLACK_DEFAULT` (an incoming webhook), `DBT_DATABRICKS_HOST`, `DBT_DATABRICKS_HTTP_PATH` and `DBT_DATABRICKS_TOKEN`. Git ignores this file.
 4. Run `dbt deps` in `f1_dbt/`, then `astro dev start` in `airflow/`, and trigger `f1_pipeline`.
 
 Failures and how they were fixed are recorded in the [incident log](airflow/docs/incident_log.md).
@@ -247,8 +247,8 @@ v1 also modeled telemetry, weather, qualifying and standings. v2 is scoped to th
 - [x] Week 2: dbt docs
 - [x] Week 3: GitHub Actions runs `dbt parse` on every pull request to `main`
 - [x] Week 3: `dbt build` in CI, into a separate `f1.ci` schema
-- [x] Week 4: Airflow DAG from ingestion to dbt, run manually into `dev`
-- [ ] Airflow: `prod` target, failure alert and schedule
+- [x] Week 4: Airflow DAG from ingestion to dbt (`prod`), with a Slack failure alert
+- [ ] Airflow: run on a schedule and pick the season and round automatically
 
 **Known limitations**
 - Only the 2023–2025 seasons are loaded. Older seasons are untested, and older team ids may not match `team_history.csv`.
