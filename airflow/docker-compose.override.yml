@@ -1,0 +1,7 @@
+services:
+  scheduler:
+    volumes:
+      - ../f1_dbt:/usr/local/airflow/f1_dbt
+  dag-processor:
+    volumes:
+      - ../f1_dbt:/usr/local/airflow/f1_dbt

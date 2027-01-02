@@ -1,0 +1,21 @@
+# Used by the f1_pipeline Airflow DAG (freshness check and Cosmos).
+# The variables are set in airflow/.env, which Git ignores.
+f1_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: f1
+      schema: dev_jt
+      host: "{{ env_var('DBT_DATABRICKS_HOST', 'placeholder') }}"
+      http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH', 'placeholder') }}"
+      token: "{{ env_var('DBT_DATABRICKS_TOKEN', 'placeholder') }}"
+      threads: 4
+    prod:
+      type: databricks
+      catalog: f1
+      schema: silver
+      host: "{{ env_var('DBT_DATABRICKS_HOST', 'placeholder') }}"
+      http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH', 'placeholder') }}"
+      token: "{{ env_var('DBT_DATABRICKS_TOKEN', 'placeholder') }}"
+      threads: 4
